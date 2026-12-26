@@ -300,6 +300,7 @@ function updateSearchExample(books) {
 }
 
 function openBookIntakeDialog() {
+  renderBookIntakeStatus();
   if (typeof bookIntakeDialog.showModal === "function") {
     bookIntakeDialog.showModal();
   } else {
@@ -318,13 +319,31 @@ function closeBookIntakeDialog() {
 function renderBookIntakeStatus() {
   const month = String(intakeStatusConfig.month || "本月").trim();
   const appointmentOpen = intakeStatusConfig.appointmentOpen === true;
-  const storeOpen = intakeStatusConfig.storeOpen === true;
-
-  bookIntakeStatusTitle.textContent = `${month}收書狀態`;
+  const storeEnabled = intakeStatusConfig.storeOpen === true;
+  const event = intakeStatusConfig.storeEvent;
+  const end = event ? Date.parse(event.endAt) : NaN;
+  const eventLabel = String(event?.label || "").trim();
+  const storeOpen = storeEnabled && Boolean(eventLabel) && Number.isFinite(end) && Date.now() < end;
+  bookIntakeStatusTitle.textContent = storeOpen ? `${month}收書狀態` : "目前收書狀態";
   setBookIntakeStatusBadge(appointmentIntakeStatus, appointmentOpen, "O（開放評估）");
   setBookIntakeStatusBadge(storeIntakeStatus, storeOpen);
   setStoreMethodStatus(storeOpen);
-  bookIntakeStatusNotice.textContent = getBookIntakeStatusNotice(appointmentOpen, storeOpen);
+  const dateLine = storeMethodStatus.closest("article").querySelector("p > strong");
+  dateLine.textContent = storeOpen ? eventLabel : "下次店內收購日以社群公告為準";
+  if (!storeOpen) {
+    if (storeEnabled) {
+      storeIntakeStatus.textContent = "待公告";
+      storeMethodStatus.textContent = "待公告";
+    }
+    const pickupNotice = appointmentOpen
+      ? "預約到府收購（50 本以上）開放評估，請先提供書籍照片與大約數量。"
+      : "目前暫停預約到府收購（50 本以上）。";
+    bookIntakeStatusNotice.textContent = pickupNotice + (storeEnabled
+      ? "下次店內收購日以社群公告為準。"
+      : "目前暫停店內收購。") + "免費交書或整批整理需求仍可先聯繫詢問，實際安排以雙方確認為準。";
+  } else {
+    bookIntakeStatusNotice.textContent = getBookIntakeStatusNotice(appointmentOpen, storeOpen);
+  }
 }
 
 function setBookIntakeStatusBadge(element, isOpen, openLabel = "O（開放）") {
